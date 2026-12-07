@@ -1,21 +1,41 @@
-appId: com.taskdot.desktop
+appId: com.yourname.taskdot
 productName: TaskDot
 copyright: Copyright © 2026 TaskDot
+
 directories:
+  buildResources: build
   output: release
+
+# Package only the compiled Vite UI, Electron runtime scripts, and manifest
 files:
   - dist/**/*
+  - "!dist/**/*.map"
   - electron/**/*
   - package.json
+  - "!**/*.test.*"
+  - "!**/*.spec.*"
+  - "!src/**/*"
+
 win:
   target:
     - target: nsis
       arch:
         - x64
-  artifactName: "${productName} Setup ${version}.${ext}"
+  icon: build/icon.ico
+  artifactName: "${productName}-Setup-${version}.${ext}"
+
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  runAfterFinish: true
   shortcutName: TaskDot
+
+# Publish to GitHub Releases as a published (non-draft) release
+# Replace owner and repo with your GitHub username and repository name
+publish:
+  provider: github
+  owner: YOUR_GITHUB_USERNAME
+  repo: YOUR_REPO_NAME
+  releaseType: release

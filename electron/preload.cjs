@@ -39,6 +39,10 @@ contextBridge.exposeInMainWorld('taskdotAPI', {
   closeMainWindowToTray: () => ipcRenderer.send('taskdot:main-close-to-tray'),
   isMainWindowMaximized: () => ipcRenderer.invoke('taskdot:main-is-maximized'),
 
+  // Optional Auto-Update Controls
+  installUpdate: () => ipcRenderer.send('taskdot:install-update'),
+  onUpdateReady: (cb) => subscribe('taskdot:update-ready', cb),
+
   // Push Subscriptions
   onStateChanged: (cb) => subscribe('taskdot:state-changed', cb),
   onPopupMetaChanged: (cb) => subscribe('taskdot:popup-meta-changed', cb),

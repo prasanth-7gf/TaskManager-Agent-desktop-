@@ -12,6 +12,12 @@ const {
 
 const isDev = !app.isPackaged;
 const preloadPath = path.join(__dirname, 'preload.cjs');
+const APP_ID = 'com.yourname.taskdot';
+
+// Match appId in electron-builder.yml for Windows taskbar & startup integration
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_ID);
+}
 
 let store;
 let tray;
@@ -22,7 +28,7 @@ let isQuitting = false;
 let lastPopupMeta = {side: 'left', caretOffsetY: 54};
 let lastPopupToggleAt = 0;
 
-// Enforce single running instance
+// Enforce single running instance in both dev and installed .exe builds
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -52,11 +58,16 @@ const syncWidgetVisibility = (showWidget) => {
 };
 
 const syncStartupSetting = (launchOnStartup) => {
-  if (app.isPackaged) {
+  // Only register Windows startup login item when running the installed packaged app
+  if (!app.isPackaged) return;
+  try {
     app.setLoginItemSettings({
       openAtLogin: Boolean(launchOnStartup),
       path: process.execPath,
+      args: [],
     });
+  } catch (err) {
+    console.error('[TaskDot] Failed to update startup login setting:', err);
   }
 };
 
@@ -98,13 +109,57 @@ const togglePopup = () => {
   popupWindow.focus();
 };
 
+// ============================================================================
+// OPTIONAL AUTO-UPDATE (safe to skip or remove if you do not want auto-updates)
+// Runs only in the packaged Windows app and wraps everything in try/catch so a
+// failed check or missing package never crashes TaskDot.
+// ============================================================================
+let autoUpdaterInstance = null;
+
+const initOptionalAutoUpdater = () => {
+  if (!app.isPackaged) return;
+  try {
+    const {autoUpdater} = require('electron-updater');
+    autoUpdaterInstance = autoUpdater;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+
+    autoUpdater.on('update-downloaded', (info) => {
+      try {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send(
+            'taskdot:update-ready',
+            info?.version || '',
+          );
+        }
+      } catch {
+        // Ignore IPC send errors during shutdown
+      }
+    });
+
+    autoUpdater.on('error', (err) => {
+      console.warn('[TaskDot] Auto-update check skipped:', err?.message || err);
+    });
+
+    autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+  } catch (err) {
+    console.warn('[TaskDot] Auto-updater unavailable:', err?.message || err);
+  }
+};
+
 app.on('second-instance', () => {
+  if (!gotLock) return;
   openMainWindow();
 });
 
 app.whenReady().then(() => {
+  if (!gotLock) return;
+
   store = new TaskDotStore(app.getPath('userData'));
   const initialState = store.getState();
+
+  // Sync Windows startup registry entry on launch for installed builds
+  syncStartupSetting(initialState.settings.launchOnStartup);
 
   mainWindow = createMainWindow({
     preloadPath,
@@ -255,6 +310,18 @@ app.whenReady().then(() => {
   ipcMain.handle('taskdot:main-is-maximized', () => {
     return mainWindow ? mainWindow.isMaximized() : false;
   });
+
+  // Optional auto-update IPC action (safe no-op if auto-updater is unused)
+  ipcMain.on('taskdot:install-update', () => {
+    try {
+      isQuitting = true;
+      autoUpdaterInstance?.quitAndInstall();
+    } catch {
+      // Ignore errors if updater is unavailable
+    }
+  });
+
+  initOptionalAutoUpdater();
 });
 
 app.on('before-quit', () => {

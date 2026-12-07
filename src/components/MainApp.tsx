@@ -62,6 +62,9 @@ export function MainApp({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [updateReadyVersion, setUpdateReadyVersion] = useState<string | null>(
+    null,
+  );
 
   const inElectron = isElectronRuntime();
 
@@ -71,7 +74,14 @@ export function MainApp({
       .isMainWindowMaximized()
       .then(setIsMaximized)
       .catch(() => {});
-    return window.taskdotAPI.onMaximizeChanged(setIsMaximized);
+    const unsubMax = window.taskdotAPI.onMaximizeChanged(setIsMaximized);
+    const unsubUpdate = window.taskdotAPI.onUpdateReady?.((ver) => {
+      setUpdateReadyVersion(ver || 'new');
+    });
+    return () => {
+      unsubMax();
+      unsubUpdate?.();
+    };
   }, []);
 
   const counts = useMemo(() => {
@@ -275,6 +285,37 @@ export function MainApp({
           </button>
         </div>
       </header>
+
+      {/* Optional Auto-Update Notice (only visible when an update finishes downloading) */}
+      {updateReadyVersion && (
+        <div
+          className="flex items-center justify-between gap-3 shrink-0 border-b"
+          style={{
+            padding: '6px var(--td-space-4)',
+            backgroundColor: 'var(--td-accent-tint)',
+            borderColor: 'var(--td-border)',
+            fontSize: 'var(--td-text-12)',
+            color: 'var(--td-text)',
+          }}
+        >
+          <span>Update ready — restart to install</span>
+          <button
+            type="button"
+            onClick={() => window.taskdotAPI?.installUpdate?.()}
+            className="td-focus-ring cursor-pointer"
+            style={{
+              padding: '3px var(--td-space-2)',
+              borderRadius: '6px',
+              background: 'var(--td-accent-gradient)',
+              color: 'var(--td-text-on-accent)',
+              fontSize: 'var(--td-text-11)',
+              fontWeight: 'var(--td-weight-medium)',
+            }}
+          >
+            Restart now
+          </button>
+        </div>
+      )}
 
       {/* Body: Collapsible Sidebar + Main Workspace + Right-Side Task Detail Panel */}
       <div className="relative flex flex-1 min-h-0">

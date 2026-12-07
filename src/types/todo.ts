@@ -84,6 +84,8 @@ export interface TaskDotElectronAPI {
   closeMainWindowToTray: () => void;
   isMainWindowMaximized: () => Promise<boolean>;
   getPopupMeta: () => Promise<PopupMeta>;
+  installUpdate?: () => void;
+  onUpdateReady?: (callback: (version?: string) => void) => () => void;
   onStateChanged: (callback: (state: AppState) => void) => () => void;
   onPopupMetaChanged: (callback: (meta: PopupMeta) => void) => () => void;
   onMaximizeChanged: (callback: (isMaximized: boolean) => void) => () => void;

@@ -1,96 +1,65 @@
 # TaskDot
 
-A local-first Windows 10/11 desktop To-Do application built with **Electron**, **React**, **Vite**, **Framer Motion**, and **Lucide**, featuring a full task workspace with per-task notes, a `56px` always-on-top floating emoji widget with a live completion ring, and a smart-positioned `360×560` quick popup panel.
+**TaskDot** is a local-first Windows 10/11 desktop To-Do application built with Electron, React, Vite, Framer Motion, and Lucide. Everything stays offline on your PC in Electron's `userData` folder.
+
+## Features
+
+- **Main App Workspace**: Add, edit, delete, prioritize (`Low` / `Medium` / `High`), schedule due dates, search across titles & notes, and organize rich per-task notes (`- ` bullets and clickable URLs).
+- **Floating Desktop Widget**: Always-on-top `56px` emoji orb with a live circular completion ring, pending badge, hover tooltip, and manual pointer drag.
+- **Smart Popup Panel**: `360×560` glass popup that opens on whichever side of the widget has more free screen space, with `Today / Upcoming / Done` tabs, inline per-task notes, collapsible `Scratchpad`, and keyboard shortcuts (`Up`/`Down`/`Space`/`N`/`Esc`).
+- **System Tray & Startup**: Single-instance lock, close-to-tray behavior, dark/light theme sync, and optional Windows startup launch.
 
 ---
 
-## Project Structure
+## Install from GitHub Releases
 
-```text
-taskdot/
-├── electron/
-│   ├── main.cjs            # Single-instance lock, IPC handlers, safe shell.openExternal, tray & lifecycle
-│   ├── preload.cjs         # Secure contextBridge API (contextIsolation: true, nodeIntegration: false)
-│   ├── store.cjs           # Atomic JSON persistence & safe schema migration in app.getPath('userData')
-│   ├── tray.cjs            # Programmatic PNG tray icon + Open App / Show-Hide Widget / Quit menu
-│   └── windows.cjs         # Frameless Main window, 184x116 padded Widget, 360x560 Acrylic Popup
-├── src/
-│   ├── bridge/
-│   │   └── taskdotBridge.ts # Unified adapter (Electron IPC in desktop, localStorage simulator in browser)
-│   ├── components/
-│   │   ├── CustomControls.tsx
-│   │   ├── DesktopSimulator.tsx
-│   │   ├── MainApp.tsx
-│   │   ├── NoteRenderer.tsx
-│   │   ├── PopupPanel.tsx
-│   │   ├── ProgressRing.tsx
-│   │   ├── Settings.tsx
-│   │   ├── SetupGuideModal.tsx
-│   │   ├── TaskDetailPanel.tsx
-│   │   ├── TaskForm.tsx
-│   │   ├── TaskItem.tsx
-│   │   ├── TaskList.tsx
-│   │   └── WidgetIcon.tsx
-│   ├── styles/
-│   │   └── tokens.css      # CSS custom property design tokens (Dark default + Light theme)
-│   ├── types/
-│   │   └── todo.ts
-│   ├── App.tsx
-│   ├── index.css
-│   └── main.tsx
-├── electron-builder.yml    # Windows NSIS .exe installer configuration
-├── index.html
-├── package.json
-└── vite.config.ts
-```
+1. Open this repository's **Releases** page on GitHub.
+2. Download **`TaskDot-Setup-1.0.0.exe`** (or the latest version) from the release assets.
+3. Double-click the installer to run it (note: the installer is currently **unsigned**, so Windows SmartScreen may show *"Windows protected your PC"* — click **More info** → **Run anyway**).
 
 ---
 
-## 1. Beginner Setup on Windows (Development Mode)
+## Run in Development Mode (Windows)
 
-1. **Install Node.js**:
-   - Download the **LTS** installer from [nodejs.org](https://nodejs.org/).
-   - Run the `.msi` installer with default settings (keep **"Add to PATH"** checked).
-   - Verify installation in **PowerShell** or **Command Prompt**:
-     ```powershell
-     node -v
-     npm -v
-     ```
-2. **Install Project & Electron Dependencies**:
-   - Open PowerShell inside the project folder and run:
-     ```powershell
-     npm install
-     npm install -D electron electron-builder concurrently wait-on
-     ```
-3. **Run in Development Mode**:
-   - Launch Vite + Electron together:
-     ```powershell
-     npm run electron:dev
-     ```
-   - Alternatively, run in two terminals (`npm run dev` in Terminal 1, then `npm start` in Terminal 2).
-
----
-
-## 2. Build an Installable Windows `.exe`
-
-1. Make sure you installed `electron` and `electron-builder` as dev dependencies (Step 2 above).
-2. Run:
+1. Install **Node.js 20 LTS** from [nodejs.org](https://nodejs.org/).
+2. Install dependencies and generate `package-lock.json`:
+   ```powershell
+   npm install
+   ```
+   > **Important:** Always commit `package-lock.json` to your repository—GitHub Actions runs `npm ci`, which requires a lockfile.
+3. Start Vite + Electron together:
+   ```powershell
+   npm run electron:dev
+   ```
+4. To build an unsigned Windows installer locally without publishing:
    ```powershell
    npm run dist
    ```
-3. `electron-builder` compiles the Vite production bundle (`dist/`) and packages an NSIS Windows installer inside `release/`:
-   - `release/TaskDot Setup 1.0.0.exe`
 
 ---
 
-## 3. Top 3 Likely Windows Electron Issues & How TaskDot Fixes Them
+## App Icon (`build/icon.ico`)
 
-1. **Transparent window shadow clipping or black rectangular corners**
-   - *Cause*: Chromium clips CSS `box-shadow` and glow effects at the `BrowserWindow` bounds, and `backdrop-filter: blur()` can render inconsistently on transparent frameless Windows.
-   - *Fix*: TaskDot renders the `56×56px` orb and `64px` ring inside a `184×116px` transparent window with pass-through transparent margins (`setIgnoreMouseEvents(true, { forward: true })`) and uses Windows 11 `backgroundMaterial: 'acrylic'` with a solid-translucent CSS fallback (`--td-popup-bg`).
-2. **Widget failing to stay on top of fullscreen/borderless apps or blocking clicks**
-   - *Cause*: CSS `-webkit-app-region: drag` swallows JavaScript `click` handlers, and default `alwaysOnTop: true` sits below elevated windows.
-   - *Fix*: TaskDot implements manual pointer-event dragging (`< 5px` travel = click, `>= 5px` = IPC `setPosition`) and sets `win.setAlwaysOnTop(true, 'screen-saver')` plus `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`.
-3. **Widget disappearing off-screen on multi-monitor setups or DPI changes**
-   - *Cause*: Restoring saved `(x, y)` coordinates after disconnecting a secondary monitor places the window outside visible bounds.
-   - *Fix*: `clampWidgetPosition` and `computePopupPlacement` in `electron/windows.cjs` query `screen.getDisplayNearestPoint()` and clamp all coordinates strictly within `display.workArea`.
+1. Place a **256×256 multi-size `.ico`** file at **`build/icon.ico`** in the project root.
+2. To create one from a `256×256` (or `512×512`) square PNG:
+   - **Online**: Use a multi-size PNG-to-ICO converter (include `16, 32, 48, 64, 128, 256` sizes) and save as `build/icon.ico`.
+   - **CLI (ImageMagick)**: `magick icon.png -define icon:auto-resize=256,128,64,48,32,16 build/icon.ico`
+
+---
+
+## Publish a New Release via GitHub Actions
+
+1. Replace `YOUR_GITHUB_USERNAME` and `YOUR_REPO_NAME` in `electron-builder.yml` with your GitHub details.
+2. In your GitHub repo, go to **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**.
+3. Update `"version"` in `package.json` (for example `"1.0.1"`), commit `package.json` and `package-lock.json`, then tag and push:
+   ```powershell
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+4. GitHub Actions (`.github/workflows/release.yml`) automatically runs on `windows-latest` and publishes the Setup `.exe`, `latest.yml`, and `.blockmap` to **Releases**.
+
+---
+
+## Optional Auto-Updater
+
+`electron/main.cjs` includes a clearly marked `OPTIONAL AUTO-UPDATE` section using `electron-updater`. It runs **only** in the installed packaged app (never in dev mode), wraps all checks in `try/catch`, downloads updates from GitHub Releases in the background, and displays a non-intrusive **"Update ready — restart to install"** bar when ready. To disable it completely, delete the `initOptionalAutoUpdater` block in `electron/main.cjs`.
