@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "TaskDot — Windows desktop To-Do app with an always-on-top floating emoji widget",
-  "author": "Your Name <you@example.com>",
+  "author": "Prasanth Subramanian",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {

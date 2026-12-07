@@ -36,6 +36,6 @@ nsis:
 # Replace owner and repo with your GitHub username and repository name
 publish:
   provider: github
-  owner: YOUR_GITHUB_USERNAME
-  repo: YOUR_REPO_NAME
+  owner: prasanth-7gf
+  repo: TaskManager-Agent-desktop-
   releaseType: release
