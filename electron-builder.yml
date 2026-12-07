@@ -1,0 +1,21 @@
+appId: com.taskdot.desktop
+productName: TaskDot
+copyright: Copyright © 2026 TaskDot
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName} Setup ${version}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: TaskDot

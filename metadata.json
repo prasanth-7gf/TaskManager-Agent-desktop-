@@ -1,0 +1,6 @@
+{
+  "name": "TaskDot",
+  "description": "A local-first Windows desktop To-Do app with a floating always-on-top emoji widget and smart popup panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
