@@ -1,14 +1,11 @@
 name: Build and Release Windows Installer
 
 on:
-  # Automatically run whenever a version tag like v1.0.0 is pushed
   push:
     tags:
       - "v*"
-  # Allow triggering a build manually from the GitHub Actions tab
   workflow_dispatch:
 
-# Grant the workflow token permission to create GitHub Releases and upload installers
 permissions:
   contents: write
 
@@ -18,28 +15,32 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      # 1. Download repository source code
       - name: Check out repository
         uses: actions/checkout@v4
 
-      # 2. Install Node.js 20 and cache npm packages using package-lock.json
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: "npm"
 
-      # 3. Install exact locked dependencies (requires package-lock.json in the repo)
       - name: Install dependencies
         run: npm ci
 
-      # 4. Compile the React + Vite frontend into dist/
       - name: Build frontend UI
         run: npm run build
 
-      # 5. Package the Windows NSIS Setup .exe, .blockmap, and latest.yml and publish to GitHub Releases
-      - name: Build and publish Windows installer
-        run: npx electron-builder --win --config electron-builder.yml --publish always
+      - name: Build Windows installer
+        run: npx electron-builder --win --config electron-builder.yml --publish never
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          prerelease: false
+          files: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
         env:
-          # Built-in GitHub Actions token (no personal access token required)
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
